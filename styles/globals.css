@@ -870,18 +870,14 @@ ul { list-style: none; }
   text-align: center;
 }
 .argos-loader__mark {
-  width: clamp(64px, 9vw, 96px);
-  aspect-ratio: 1;
+  width: clamp(120px, 20vw, 168px);
+  aspect-ratio: 669 / 373;
+  display: grid; place-items: center;
   animation: argosMarkIn .5s var(--ease-out) both;
 }
-.argos-loader__mark svg { width: 100%; height: 100%; display: block; }
-.argos-loader__eye {
-  stroke-dasharray: 100; stroke-dashoffset: 100;
-  animation: argosEyeDraw .9s var(--ease-out) .12s forwards;
-}
-.argos-loader__pupil {
-  transform-box: fill-box; transform-origin: center;
-  animation: argosPupil .5s var(--ease-out) .5s both;
+.argos-loader__mark img {
+  width: 100%; height: 100%;
+  object-fit: contain; display: block;
 }
 .argos-loader__brand {
   font-size: 15px; font-weight: 800; letter-spacing: .16em;
@@ -912,8 +908,6 @@ ul { list-style: none; }
 @keyframes argosLoaderIn  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes argosLoaderOut { to { opacity: 0; transform: scale(1.015); } }
 @keyframes argosMarkIn    { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: scale(1); } }
-@keyframes argosEyeDraw   { to { stroke-dashoffset: 0; } }
-@keyframes argosPupil     { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
 @keyframes argosFadeUp    { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes argosSweep     { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
 
@@ -921,11 +915,8 @@ ul { list-style: none; }
   .argos-loader,
   .argos-loader.is-exiting,
   .argos-loader__mark,
-  .argos-loader__eye,
-  .argos-loader__pupil,
   .argos-loader__brand,
   .argos-loader__label { animation: none !important; }
-  .argos-loader__eye { stroke-dashoffset: 0; }
   .argos-loader__progress span { transition: none; }
   .argos-loader__progress.is-indeterminate span { width: 100%; transform: none; }
 }

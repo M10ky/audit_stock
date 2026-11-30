@@ -1,5 +1,6 @@
 'use client'
-import { useEffect, useId, useRef, useState } from 'react'
+import Image from 'next/image'
+import { useEffect, useRef, useState } from 'react'
 
 const MIN_VISIBLE_MS = 520 // anti-flash : laisse le loader respirer même si les données sont instantanées
 const EXIT_MS = 260
@@ -11,9 +12,6 @@ export default function AppLoader({
   ready = true,
   onExited,
 }) {
-  const reactId = useId()
-  // ID unique : évite une collision de dégradé si deux loaders sont montés
-  const gradientId = `argos-loader-grad-${reactId.replace(/:/g, '')}`
   const onExitedRef = useRef(onExited) // garde le timer de sortie stable si le parent re-render
   const exitStartedRef = useRef(false) // évite que setExiting annule son propre timer
   const [minElapsed, setMinElapsed] = useState(false)
@@ -58,25 +56,16 @@ export default function AppLoader({
 
       <div className="argos-loader__content">
         <div className="argos-loader__mark">
-          <svg width="96" height="96" viewBox="0 0 40 40" fill="none" role="img" aria-label="Logo ARGOS">
-            <defs>
-              <linearGradient id={gradientId} x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#0b2c46" />
-                <stop offset="1" stopColor="#0e3a4f" />
-              </linearGradient>
-            </defs>
-            <rect width="40" height="40" rx="11" fill={`url(#${gradientId})`} />
-            {/* pathLength normalise le tracé SVG pour une animation dasharray stable */}
-            <path
-              className="argos-loader__eye"
-              pathLength="100"
-              d="M6.5 20C6.5 20 12 12.5 20 12.5C28 12.5 33.5 20 33.5 20C33.5 20 28 27.5 20 27.5C12 27.5 6.5 20 6.5 20Z"
-              stroke="#eafffa"
-              strokeWidth="2"
-              strokeLinejoin="round"
-            />
-            <circle className="argos-loader__pupil" cx="20" cy="20" r="4.25" fill="#00c9a7" />
-          </svg>
+          {/* même asset que le login ; Image évite le warning <img>, unoptimized garde le build léger */}
+          <Image
+            src="/connecteo-logo.png"
+            alt="Connecteo"
+            width={669}
+            height={373}
+            priority
+            unoptimized
+            sizes="(max-width: 480px) 120px, 168px"
+          />
         </div>
 
         <div className="argos-loader__brand" aria-hidden="true">ARGOS</div>
