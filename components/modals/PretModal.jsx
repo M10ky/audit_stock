@@ -1,12 +1,13 @@
 'use client'
 import { useState } from 'react'
+import { IconCheck } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useActifsStore } from '@/store/actifsStore'
 import { useDataStore } from '@/store/dataStore'
 import { useAuthStore } from '@/store/authStore'
 import { useUiStore } from '@/store/uiStore'
-import { usePretsStore, STATUS_PRET } from '@/store/pretsStore'
+import { usePretsStore } from '@/store/pretsStore'
 import { STATUS_ACTIF, TRANSITIONS_ACTIF, isValidTransition } from '@/lib/actifs'
 import { canManIT, canManFin } from '@/lib/permissions'
 import { createClient } from '@/lib/supabase/client'
@@ -22,6 +23,7 @@ export default function PretModal({ dept }) {
   const params      = useDataStore(s => s.params)
   const allProfiles = useAuthStore(s => s.allProfiles)
   const profile     = useAuthStore(s => s.profile)
+  const rolePermissions = useAuthStore(s => s.rolePermissions)
   const { closeModal, showToast, isSubmitting, withSubmitLock } = useUiStore()
   const { creerPret, loadPrets } = usePretsStore()
   const loadActifs = useActifsStore(s => s.loadActifs)
@@ -59,7 +61,7 @@ export default function PretModal({ dept }) {
   }
 
   const handleSubmit = async () => withSubmitLock(async () => {
-    if (dept === 'IT' ? !canManIT(profile) : !canManFin(profile)) return showToast('Action non autorisée', 'error')
+    if (dept === 'IT' ? !canManIT(profile, rolePermissions) : !canManFin(profile, rolePermissions)) return showToast('Action non autorisée', 'error')
     if (!actifId)      return showToast('Sélectionnez un actif', 'error')
     if (!emprunteur)   return showToast("L'emprunteur est requis", 'error')
     if (!dateRetour)   return showToast('Date de retour prévue requise', 'error')
@@ -95,11 +97,11 @@ export default function PretModal({ dept }) {
   })
 
   return (
-    <Modal title={`📋 Nouveau prêt — ${dept}`} onClose={closeModal} footer={
+    <Modal title={`Nouveau prêt — ${dept}`} subtitle="Renseignez les informations du prêt" onClose={closeModal} footer={
       <>
         <Button variant="outline" onClick={closeModal}>Annuler</Button>
-        <Button loading={busy} disabled={busy || !actifsDispos.length} style={{ background: color, borderColor: color }} onClick={handleSubmit}>
-          ✓ Enregistrer le prêt
+        <Button loading={busy} disabled={busy || !actifsDispos.length} icon={IconCheck} style={{ background: color, borderColor: color }} onClick={handleSubmit}>
+          Enregistrer le prêt
         </Button>
       </>
     }>

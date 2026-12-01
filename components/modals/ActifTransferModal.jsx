@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { IconCheck } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useActifsStore } from '@/store/actifsStore'
@@ -42,7 +43,7 @@ export default function ActifTransferModal({ actif }) {
       footer={
         <>
           <Button variant="outline" onClick={closeModal}>Annuler</Button>
-          <Button loading={loading} style={{ background: color, borderColor: color }} onClick={handleSubmit}>✓ Transférer</Button>
+          <Button loading={loading} icon={IconCheck} style={{ background: color, borderColor: color }} onClick={handleSubmit}>Transférer</Button>
         </>
       }
     >

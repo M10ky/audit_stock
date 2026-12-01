@@ -1,4 +1,5 @@
 'use client'
+import { IconHistory, IconArrowsExchange, IconCheck, IconX } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useUiStore } from '@/store/uiStore'
@@ -18,19 +19,19 @@ export default function ActifHistoriqueModal({ actif }) {
   const badgeFor = (h) => {
     if (h.kind === 'pret') {
       const styles = {
-        'Prêt':   { bg: 'var(--indigo-l)', fg: 'var(--indigo)', icon: '⇄ ' },
-        'Retour': { bg: 'var(--green-l)',  fg: 'var(--green)',  icon: '✓ ' },
-        'Perdu':  { bg: 'var(--red-l)',    fg: 'var(--red)',    icon: '✕ ' },
+        'Prêt':   { bg: 'var(--indigo-l)', fg: 'var(--indigo)', Icon: IconArrowsExchange },
+        'Retour': { bg: 'var(--green-l)',  fg: 'var(--green)',  Icon: IconCheck },
+        'Perdu':  { bg: 'var(--red-l)',    fg: 'var(--red)',    Icon: IconX },
       }
-      const s = styles[h.label] || { bg: 'var(--indigo-l)', fg: 'var(--indigo)', icon: '' }
-      return <span className="badge" style={{ background: s.bg, color: s.fg }}>{s.icon}{h.label}</span>
+      const s = styles[h.label] || { bg: 'var(--indigo-l)', fg: 'var(--indigo)', Icon: null }
+      return <span className="badge" style={{ background: s.bg, color: s.fg }}>{s.Icon && <s.Icon size={12} />}{h.label}</span>
     }
     return <TypeBadge type={h.label} />
   }
 
   return (
     <Modal
-      title={<>🕘 Historique — <code className="cell-mono">{actif.id}</code></>}
+      title={<><IconHistory size={16} /> Historique — <code className="cell-mono">{actif.id}</code></>}
       size="lg"
       onClose={closeModal}
       footer={<Button variant="outline" onClick={closeModal}>Fermer</Button>}

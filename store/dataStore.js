@@ -2,7 +2,9 @@ import { create } from 'zustand'
 import { genId, getCUMPProduit } from '@/lib/helpers'
 import { useAuthStore } from '@/store/authStore'
 import { useUiStore } from '@/store/uiStore'
-import { isAdmin, isLecteur, canManIT, canManFin, canDemIT, canDemFin } from '@/lib/permissions'
+import { canManIT, canManFin, canDemIT, canDemFin, canManParams } from '@/lib/permissions'
+
+const permissionOverrides = () => useAuthStore.getState().rolePermissions
 
 function dayBoundsISO() {
   const { dateFrom, dateTo } = useUiStore.getState()
@@ -122,7 +124,7 @@ export const useDataStore = create((set, get) => ({
 
   submitAdd: async (supabase, payload) => {
     const profile = useAuthStore.getState().profile
-    const canWrite = payload?.dept === 'IT' ? canManIT(profile) : canManFin(profile)
+    const canWrite = payload?.dept === 'IT' ? canManIT(profile, permissionOverrides()) : canManFin(profile, permissionOverrides())
     if (!canWrite) return { ok: false, error: { message: 'Accès refusé : gestion de stock non autorisée' }, message: 'Accès refusé : gestion de stock non autorisée' }
     // Préfixe dérivé du département, miroir exact de js/stock.js:
     // genId(dept === 'IT' ? 'IT' : 'FIN'). Sans ce préfixe, generateNomenclature()
@@ -138,7 +140,7 @@ export const useDataStore = create((set, get) => ({
     const profile = useAuthStore.getState().profile
     const existing = get().produits.find(p => p.id === id)
     const dept = payload?.dept || existing?.dept
-    const canWrite = dept === 'IT' ? canManIT(profile) : canManFin(profile)
+    const canWrite = dept === 'IT' ? canManIT(profile, permissionOverrides()) : canManFin(profile, permissionOverrides())
     if (!canWrite) return { ok: false, error: { message: 'Accès refusé : gestion de stock non autorisée' }, message: 'Accès refusé : gestion de stock non autorisée' }
     const { error } = await supabase
       .from('produits')
@@ -148,7 +150,7 @@ export const useDataStore = create((set, get) => ({
   },
 
   // Mirrors js/stock.js createAjustementMouvement() : un ajustement manuel de
-  // stock (modale ✏ Édition) n'écrit JAMAIS produits.stock en silence — il
+  // stock (modale Édition) n'écrit JAMAIS produits.stock en silence — il
   // génère un mouvement Entrée/Sortie visible dans l'historique, exactement
   // comme une réception ou une sortie normale. Valorisé au CUMP courant du
   // produit (jamais un champ "prix" catalogue). Réservé aux produits non
@@ -183,7 +185,7 @@ export const useDataStore = create((set, get) => ({
   deleteProduit: async (supabase, id) => {
     const profile = useAuthStore.getState().profile
     const existing = get().produits.find(p => p.id === id)
-    const canWrite = existing?.dept === 'IT' ? canManIT(profile) : canManFin(profile)
+    const canWrite = existing?.dept === 'IT' ? canManIT(profile, permissionOverrides()) : canManFin(profile, permissionOverrides())
     if (!canWrite) return { ok: false, error: { message: 'Accès refusé : gestion de stock non autorisée' }, message: 'Accès refusé : gestion de stock non autorisée' }
     const { error } = await supabase
       .from('produits')
@@ -197,7 +199,7 @@ export const useDataStore = create((set, get) => ({
   toggleProductActif: async (supabase, id, actif) => {
     const profile = useAuthStore.getState().profile
     const existing = get().produits.find(p => p.id === id)
-    const canWrite = existing?.dept === 'IT' ? canManIT(profile) : canManFin(profile)
+    const canWrite = existing?.dept === 'IT' ? canManIT(profile, permissionOverrides()) : canManFin(profile, permissionOverrides())
     if (!canWrite) return { ok: false, error: { message: 'Accès refusé : gestion de stock non autorisée' }, message: 'Accès refusé : gestion de stock non autorisée' }
     const { error } = await supabase
       .from('produits')
@@ -243,8 +245,7 @@ export const useDataStore = create((set, get) => ({
 
   submitDem: async (supabase, payload) => {
     const profile = useAuthStore.getState().profile
-    if (isLecteur(profile)) return { ok: false, error: { message: 'Lecture seule : création de demande refusée' }, message: 'Lecture seule : création de demande refusée' }
-    const canDem = payload?.dept === 'IT' ? canDemIT(profile) : canDemFin(profile)
+    const canDem = payload?.dept === 'IT' ? canDemIT(profile, permissionOverrides()) : canDemFin(profile, permissionOverrides())
     if (!canDem) return { ok: false, error: { message: 'Accès refusé : création de demande non autorisée' }, message: 'Accès refusé : création de demande non autorisée' }
     // Mirrors js/stock.js: genId(dept === 'IT' ? 'DEM-IT' : 'DEM-FIN')
     const prefix = payload.dept === 'IT' ? 'DEM-IT' : 'DEM-FIN'
@@ -268,7 +269,7 @@ export const useDataStore = create((set, get) => ({
 
   addParam: async (supabase, cle, valeur) => {
     const profile = useAuthStore.getState().profile
-    if (!isAdmin(profile)) return { ok: false, error: { message: 'Accès refusé : paramètres réservés aux administrateurs' }, message: 'Accès refusé : paramètres réservés aux administrateurs' }
+    if (!canManParams(profile, permissionOverrides())) return { ok: false, error: { message: 'Accès refusé : paramètres réservés aux administrateurs' }, message: 'Accès refusé : paramètres réservés aux administrateurs' }
     const { error } = await supabase.from('parametres').insert({ cle, valeur })
     if (!error) await get().loadParams(supabase)
     return { ok: !error, error }
@@ -276,7 +277,7 @@ export const useDataStore = create((set, get) => ({
 
   removeParam: async (supabase, cle, valeur) => {
     const profile = useAuthStore.getState().profile
-    if (!isAdmin(profile)) return { ok: false, error: { message: 'Accès refusé : paramètres réservés aux administrateurs' }, message: 'Accès refusé : paramètres réservés aux administrateurs' }
+    if (!canManParams(profile, permissionOverrides())) return { ok: false, error: { message: 'Accès refusé : paramètres réservés aux administrateurs' }, message: 'Accès refusé : paramètres réservés aux administrateurs' }
     const { error } = await supabase
       .from('parametres')
       .delete()

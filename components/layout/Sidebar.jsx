@@ -207,14 +207,18 @@ export default function Sidebar() {
           )}
 
           {/* Administration */}
-          {p.isAdmin && (
+          {(p.canManUsers || p.canManParams) && (
             <>
               <div className="sidebar-section">
                 <span className="sidebar-section-label">Administration</span>
               </div>
               <ul>
-                <NavLink href="/utilisateurs" icon={IconUsers}    label="Utilisateurs" />
-                <NavLink href="/params"       icon={IconSettings} label="Paramètres"   />
+                {p.canManUsers && (
+                  <NavLink href="/utilisateurs" icon={IconUsers} label="Utilisateurs" />
+                )}
+                {p.canManParams && (
+                  <NavLink href="/params" icon={IconSettings} label="Paramètres" />
+                )}
               </ul>
             </>
           )}

@@ -7,7 +7,7 @@ import {
   IconDevices, IconTransfer,
 } from '@tabler/icons-react'
 import { useUiStore } from '@/store/uiStore'
-import { useSearch, highlight } from '@/hooks/useSearch'
+import { useSearch } from '@/hooks/useSearch'
 import { getActifNumero } from '@/store/pretsStore'
 import { fmtDate } from '@/lib/helpers'
 import SearchResultItem from './SearchResultItem'
@@ -432,17 +432,18 @@ export default function SearchOverlay() {
         }}>
           <div style={{ display: 'flex', gap: 14, fontSize: 10, color: 'var(--text3)' }}>
             <span>
-              <kbd style={{ background: '#f1f5f9', border: '1px solid var(--border)', borderRadius: 3, padding: '1px 5px', fontFamily: 'var(--mono)', fontSize: 9, fontWeight: 600 }}>Ctrl</kbd>
+              <kbd style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 3, padding: '1px 5px', fontFamily: 'var(--mono)', fontSize: 9, fontWeight: 600 }}>Ctrl</kbd>
               +
-              <kbd style={{ background: '#f1f5f9', border: '1px solid var(--border)', borderRadius: 3, padding: '1px 5px', fontFamily: 'var(--mono)', fontSize: 9, fontWeight: 600 }}>K</kbd>
+              <kbd style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 3, padding: '1px 5px', fontFamily: 'var(--mono)', fontSize: 9, fontWeight: 600 }}>K</kbd>
               {' '}pour ouvrir
             </span>
           </div>
           <button
             onClick={handleClose}
-            style={{ border: 'none', background: 'none', color: 'var(--text3)', cursor: 'pointer', fontSize: 12, fontFamily: 'var(--font)' }}
+            className="btn-ghost"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
           >
-            ✕ Fermer
+            <IconX size={14} /> Fermer
           </button>
         </div>
       </div>

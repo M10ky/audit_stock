@@ -16,7 +16,7 @@ import Button from '@/components/ui/Button'
 // accès direct à la table `parametres` côté Supabase.
 const SECTIONS = [
   { cle: 'destinations',  title: 'Destinations / Plateaux',  icon: IconMapPin,       color: 'var(--teal)',   placeholder: 'Ex: Plateau RH – 3ème étage…' },
-  { cle: 'emplacements',  title: 'Emplacements de Stockage', icon: IconPackage,      color: '#6366f1',       placeholder: 'Ex: Stock Principal, Réserve B…' },
+  { cle: 'emplacements',  title: 'Emplacements de Stockage', icon: IconPackage,      color: 'var(--indigo)', placeholder: 'Ex: Stock Principal, Réserve B…' },
   { cle: 'categoriesIT',  title: 'Catégories IT',            icon: IconDeviceLaptop, color: 'var(--indigo)', placeholder: 'Nouvelle catégorie IT…' },
   { cle: 'categoriesFin', title: 'Catégories Finance',       icon: IconFiles,        color: 'var(--green)',  placeholder: 'Nouvelle catégorie Finance…' },
   { cle: 'fournisseurs',  title: 'Fournisseurs',             icon: IconTruck,        color: 'var(--amber)',  placeholder: 'Nom du fournisseur…' },
@@ -58,7 +58,7 @@ export default function ParamsPanel() {
     { label: 'Produits Finance', val: produits.filter(p => p.dept === 'Finance').length,  color: 'var(--green)' },
     { label: 'Utilisateurs',     val: allProfiles.length,                                 color: 'var(--amber)' },
     { label: 'Destinations',     val: (params.destinations || []).length,                 color: 'var(--teal)' },
-    { label: 'Fournisseurs',     val: (params.fournisseurs || []).length,                 color: '#0ea5e9' },
+    { label: 'Fournisseurs',     val: (params.fournisseurs || []).length,                 color: 'var(--sky)' },
   ]
 
   return (
@@ -96,13 +96,13 @@ export default function ParamsPanel() {
         )
       })}
 
-      <div className="param-section" style={{ background: '#fafbff' }}>
-        <div className="param-title"><IconInfoCircle size={16} style={{ color: '#6366f1' }} /> Informations système</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 10 }}>
+      <div className="param-section param-section--info">
+        <div className="param-title"><IconInfoCircle size={16} /> Informations système</div>
+        <div className="stats-grid">
           {stats.map((s, i) => (
-            <div key={i} style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 9, padding: 12, textAlign: 'center' }}>
-              <div style={{ fontSize: 22, fontWeight: 800, color: s.color }}>{s.val}</div>
-              <div style={{ fontSize: 10, color: 'var(--text3)', marginTop: 2 }}>{s.label}</div>
+            <div key={i} className="stat-card">
+              <div className="stat-value" style={{ color: s.color }}>{s.val}</div>
+              <div className="stat-label">{s.label}</div>
             </div>
           ))}
         </div>

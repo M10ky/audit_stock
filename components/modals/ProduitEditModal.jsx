@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { IconAlertTriangle, IconLock } from '@tabler/icons-react'
+import { IconAlertTriangle, IconLock, IconEdit, IconCheck, IconCash } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useDataStore } from '@/store/dataStore'
@@ -93,9 +93,9 @@ export default function ProduitEditModal({ dept, produit }) {
     const doSubmit = async () => {
       // Règle métier (js/stock.js submitEdit) : droit de gestion du dept
       // revérifié avant toute écriture, ajustement de stock inclus.
-      if (dept === 'IT' && !perm.canManIT && !perm.isAdmin)
+      if (dept === 'IT' && !perm.canManIT)
         return showToast('Action non autorisée', 'error')
-      if (dept === 'Finance' && !perm.canManFin && !perm.isAdmin)
+      if (dept === 'Finance' && !perm.canManFin)
         return showToast('Action non autorisée', 'error')
 
       // Le champ catalogue "prix" n'est plus édité ici : la valorisation du
@@ -154,10 +154,10 @@ export default function ProduitEditModal({ dept, produit }) {
   }
 
   return (
-    <Modal title={`✏️ Modifier — ${produit.nom}`} onClose={closeModal} footer={
+    <Modal title={<><IconEdit size={16} /> Modifier — {produit.nom}</>} onClose={closeModal} footer={
       <>
         <Button variant="outline" onClick={closeModal}>Annuler</Button>
-        <Button loading={busy} disabled={busy} onClick={handleSubmit}>✓ Enregistrer</Button>
+        <Button loading={busy} disabled={busy} icon={IconCheck} onClick={handleSubmit}>Enregistrer</Button>
       </>
     }>
       <div className="form-group">
@@ -190,7 +190,7 @@ export default function ProduitEditModal({ dept, produit }) {
                 {' '}({diffStock > 0 ? 'Entrée' : 'Sortie'} d&apos;ajustement à l&apos;enregistrement)
               </span>
               {hintImportant && (
-                <div style={{ color: '#b45309', marginTop: 2 }}>
+                <div style={{ color: 'var(--amber)', marginTop: 2 }}>
                   <IconAlertTriangle size={11} style={{ verticalAlign: '-1px' }} /> écart important — une confirmation
                   sera demandée
                 </div>
@@ -223,8 +223,8 @@ export default function ProduitEditModal({ dept, produit }) {
         </div>
       )}
 
-      <div style={{ borderTop: '1px solid var(--border)', margin: '12px 0', paddingTop: 12, fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase' }}>
-        💰 Amortissement linéaire{taux ? ` — Taux : ${taux}%/an` : ''}
+      <div className="form-section-title">
+        <IconCash size={14} /> Amortissement linéaire{taux ? ` — Taux : ${taux}%/an` : ''}
       </div>
 
       <div className="form-row">

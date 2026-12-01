@@ -1,6 +1,9 @@
 'use client'
 import { useEffect } from 'react'
-import { IconTransfer, IconPlus, IconDownload, IconEye } from '@tabler/icons-react'
+import {
+  IconTransfer, IconPlus, IconDownload, IconEye, IconArrowsExchange,
+  IconAlertTriangle, IconCircleCheck, IconX, IconSearch, IconArrowLeft,
+} from '@tabler/icons-react'
 import { usePretsStore, STATUS_PRET, isValidTransition, joursRestants, getActifNumero } from '@/store/pretsStore'
 import { useActifsStore } from '@/store/actifsStore'
 import { useAuthStore } from '@/store/authStore'
@@ -15,15 +18,15 @@ import KpiCard from '@/components/ui/KpiCard'
 import { exportToCSV, todayFileDate } from '@/lib/csv'
 
 const STATUT_BADGE = {
-  [STATUS_PRET.EN_COURS]:  { cls: 'badge-amort-avance',   label: '⇄ En cours' },
-  [STATUS_PRET.EN_RETARD]: { cls: 'badge-critique',       label: '⚠ En retard' },
-  [STATUS_PRET.RETOURNE]:  { cls: 'badge-dispo',          label: '✓ Retourné' },
-  [STATUS_PRET.PERDU]:     { cls: 'badge-rupture',        label: '✕ Perdu' },
+  [STATUS_PRET.EN_COURS]:  { cls: 'badge-amort-avance', Icon: IconArrowsExchange, label: 'En cours' },
+  [STATUS_PRET.EN_RETARD]: { cls: 'badge-critique',     Icon: IconAlertTriangle,  label: 'En retard' },
+  [STATUS_PRET.RETOURNE]:  { cls: 'badge-dispo',        Icon: IconCircleCheck,    label: 'Retourné' },
+  [STATUS_PRET.PERDU]:     { cls: 'badge-rupture',      Icon: IconX,              label: 'Perdu' },
 }
 
 function PretStatutBadge({ statut }) {
-  const m = STATUT_BADGE[statut] || { cls: 'badge', label: statut || '—' }
-  return <span className={`badge ${m.cls}`}>{m.label}</span>
+  const m = STATUT_BADGE[statut] || { cls: 'badge', Icon: null, label: statut || '—' }
+  return <span className={`badge ${m.cls}`}>{m.Icon && <m.Icon size={12} />}{m.label}</span>
 }
 
 export default function PretsTable({ dept }) {
@@ -40,7 +43,6 @@ export default function PretsTable({ dept }) {
   const syncStockDepuisActifs  = useActifsStore(s => s.syncStockDepuisActifs)
 
   const canM  = dept === 'IT' ? perm.canManIT : perm.canManFin
-  const isLecteur = perm.isLecteur
   const color = dept === 'IT' ? 'var(--indigo)' : 'var(--green)'
 
   // Query inline alimentée par la recherche globale (Ctrl+K → page),
@@ -134,12 +136,12 @@ export default function PretsTable({ dept }) {
   return (
     <>
       {(enRetard.length > 0) && (
-        <div className="info-banner" style={{ background: 'var(--red-l)', borderColor: '#fecaca', color: 'var(--red)', marginBottom: 14 }}>
+        <div className="info-banner info-banner--danger" style={{ marginBottom: 14 }}>
           <strong>{enRetard.length} actif(s) en retard de restitution.</strong> Contactez les emprunteurs concernés.
         </div>
       )}
       {(perdus.length > 0) && (
-        <div className="info-banner" style={{ background: 'var(--purple-l)', borderColor: '#c4b5fd', color: 'var(--purple)', marginBottom: 14 }}>
+        <div className="info-banner info-banner--purple" style={{ marginBottom: 14 }}>
           <strong>{perdus.length} actif(s) déclaré(s) perdu(s).</strong> Ces actifs ont été réformés automatiquement.
         </div>
       )}
@@ -153,7 +155,7 @@ export default function PretsTable({ dept }) {
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         <Button variant="outline" icon={IconDownload} onClick={handleExport}>CSV</Button>
-        {!isLecteur && canM && (
+        {canM && (
           <Button icon={IconPlus} style={{ background: color, borderColor: color }} onClick={() => openModal('pret', { dept })}>
             Nouveau prêt
           </Button>
@@ -215,21 +217,19 @@ export default function PretsTable({ dept }) {
                     <td><PretStatutBadge statut={p.statut} /></td>
                     <td className="text-muted" style={{ fontSize: 11 }}>{p.date_retour_reelle ? fmtDate(p.date_retour_reelle) : '—'}</td>
                     <td>
-                      {isLecteur ? (
+                      {!canM ? (
                         <span className="text-muted" style={{ fontSize: 10.5, display: 'flex', alignItems: 'center', gap: 4 }}>
                           <IconEye size={12} /> Lecture seule
                         </span>
-                      ) : !canM ? (
-                        <span className="text-muted" style={{ fontSize: 11 }}>—</span>
                       ) : p.statut === STATUS_PRET.PERDU ? (
-                        <Button size="sm" onClick={() => handleRetrouve(p)}>🔎 Retrouvé</Button>
+                        <Button size="sm" icon={IconSearch} onClick={() => handleRetrouve(p)}>Retrouvé</Button>
                       ) : isValidTransition({
                           [STATUS_PRET.EN_COURS]: [STATUS_PRET.RETOURNE, STATUS_PRET.PERDU],
                           [STATUS_PRET.EN_RETARD]: [STATUS_PRET.RETOURNE, STATUS_PRET.PERDU],
                         }, p.statut, STATUS_PRET.RETOURNE) ? (
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                          <Button size="sm" onClick={() => handleRetour(p)}>↩ Retour</Button>
-                          <Button size="sm" variant="outline" onClick={() => handlePerte(p)}>✕ Perdu</Button>
+                          <Button size="sm" icon={IconArrowLeft} onClick={() => handleRetour(p)}>Retour</Button>
+                          <Button size="sm" variant="outline" icon={IconX} onClick={() => handlePerte(p)}>Perdu</Button>
                         </div>
                       ) : (
                         <span className="text-muted" style={{ fontSize: 11 }}>—</span>

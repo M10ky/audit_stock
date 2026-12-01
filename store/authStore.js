@@ -9,11 +9,13 @@ export const useAuthStore = create((set, get) => ({
   user:        null,   // auth.User de Supabase
   profile:     null,   // ligne de la table profiles
   allProfiles: [],     // tous les profils (chargé par admin)
+  rolePermissions: null,
   loading:     true,   // chargement initial
 
   // ── Setters basiques ─────────────────────────────────────────
   setUser:    (user)    => set({ user }),
   setProfile: (profile) => set({ profile }),
+  setRolePermissions: (rolePermissions) => set({ rolePermissions }),
   setLoading: (loading) => set({ loading }),
 
   // ── Chargement du profil courant ─────────────────────────────
@@ -85,5 +87,5 @@ export const useAuthStore = create((set, get) => ({
 
   // ── Réinitialisation (logout) ────────────────────────────────
   reset: () =>
-    set({ user: null, profile: null, allProfiles: [], loading: false }),
+    set({ user: null, profile: null, allProfiles: [], rolePermissions: null, loading: false }),
 }))

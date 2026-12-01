@@ -17,7 +17,7 @@ export function useAuth() {
   const supabase = createClient()
 
   const {
-    user, profile, setUser,
+    user, profile, rolePermissions, setUser, setRolePermissions,
     loadProfile, setLoading, reset,
   } = useAuthStore()
 
@@ -25,11 +25,23 @@ export function useAuth() {
   const resetActifs = useActifsStore((s) => s.resetActifs)
 
   useEffect(() => {
-    const loadSessionProfile = async (sessionUser) => {
-      if (!sessionUser) return false
-      setUser(sessionUser)
-      const { error } = await loadProfile(supabase, sessionUser.id)
+    let mounted = true
+
+    const loadRolePermissions = async () => {
+      const res = await fetch('/api/role-permissions', { cache: 'no-store' })
+      const data = await res.json().catch(() => ({}))
+      if (mounted) setRolePermissions(res.ok && data?.permissions ? data.permissions : {})
+    }
+
+    const loadAuthenticatedProfile = async () => {
+      const { data: { user: authUser }, error: authError } = await supabase.auth.getUser()
+      if (authError || !authUser || !mounted) return false
+
+      setUser(authUser)
+      await loadRolePermissions()
+      const { error } = await loadProfile(supabase, authUser.id)
       if (!error) return true
+
       await supabase.auth.signOut()
       reset()
       resetData()
@@ -41,36 +53,30 @@ export function useAuth() {
     // Récupération de la session initiale
     const init = async () => {
       setLoading(true)
-      const { data: { session } } = await supabase.auth.getSession()
-
-      if (session?.user && !(await loadSessionProfile(session.user))) {
-        setLoading(false)
-        return
-      }
-      setLoading(false)
+      await loadAuthenticatedProfile()
+      if (mounted) setLoading(false)
     }
 
     init()
 
     // Écoute des changements d'état auth
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session?.user) {
-          await loadSessionProfile(session.user)
-        }
-        if (event === 'SIGNED_OUT') {
-          reset()
-          resetData()
-          resetActifs()
-          router.push('/login')
-        }
-        if (event === 'TOKEN_REFRESHED' && session?.user) {
-          setUser(session.user)
-        }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event) => {
+      if (!mounted) return
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        await loadAuthenticatedProfile()
       }
-    )
+      if (event === 'SIGNED_OUT') {
+        reset()
+        resetData()
+        resetActifs()
+        router.push('/login')
+      }
+    })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const logout = async () => {
@@ -78,7 +84,7 @@ export function useAuth() {
     // onAuthStateChange SIGNED_OUT gère le reste
   }
 
-  const permissions = getPermissions(profile)
+  const permissions = getPermissions(profile, rolePermissions)
 
   return {
     user,

@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { IconArrowDown, IconArrowUp, IconCheck, IconAlertTriangle } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useDataStore } from '@/store/dataStore'
@@ -61,7 +62,7 @@ export default function MouvementModal({ mvtType, dept, prodId: initialProdId })
 
   const destinations  = params.destinations || []
   const emplacements  = params.emplacements?.length ? params.emplacements : ['Stock Principal']
-  // ⚠ Règle métier : fournisseur = liste paramétrée (plus de saisie libre) —
+  // Règle métier : fournisseur = liste paramétrée (plus de saisie libre) —
   // options alimentées par params.fournisseurs (section Paramètres), comme
   // Destination et Emplacement. Liste vide → select utilisable (option vide).
   const fournisseurs  = params.fournisseurs || []
@@ -116,9 +117,9 @@ export default function MouvementModal({ mvtType, dept, prodId: initialProdId })
   const doSubmit = async () => {
     // Règle métier (js/stock.js submitMvt) : droit de gestion du dept revérifié
     // au submit, indépendamment du gate d'accès à la page.
-    if (dept === 'IT' && !perm.canManIT && !perm.isAdmin)
+    if (dept === 'IT' && !perm.canManIT)
       return showToast('Action non autorisée', 'error')
-    if (dept === 'Finance' && !perm.canManFin && !perm.isAdmin)
+    if (dept === 'Finance' && !perm.canManFin)
       return showToast('Action non autorisée', 'error')
     if (!prodId) return showToast('Sélectionnez un produit', 'error')
     if (!prod) return showToast('Produit introuvable', 'error')
@@ -210,7 +211,7 @@ export default function MouvementModal({ mvtType, dept, prodId: initialProdId })
       const { ok, message } = await createActifUnits(supabase, {
         prod, qty: parsedQty, mvtId, emplacement: empl, prixUnit: finalPrixUnit,
         manualSerials,
-        // ⚠ Règle métier : date manuelle pour mouvements historiques —
+        // Règle métier : date manuelle pour mouvements historiques —
         // date_entree / date_achat / année CNTO des actifs créés = date de
         // la transaction. En DERNIER paramètre optionnel du payload.
         mvtDate,
@@ -368,13 +369,13 @@ export default function MouvementModal({ mvtType, dept, prodId: initialProdId })
 
   return (
     <Modal
-      title={isEntree ? '↓ Enregistrer une Entrée' : '↑ Enregistrer une Sortie'}
+      title={<>{isEntree ? <IconArrowDown size={16} /> : <IconArrowUp size={16} />} Enregistrer une {isEntree ? 'entrée' : 'sortie'}</>}
       onClose={closeModal}
       footer={
         <>
           <Button variant="outline" onClick={closeModal}>Annuler</Button>
-          <Button variant={isEntree ? 'primary' : 'danger'} loading={busy} disabled={busy} onClick={handleSubmit}>
-            {isEntree ? '✓ Valider Entrée' : '✓ Valider Sortie'}
+          <Button variant={isEntree ? 'primary' : 'danger'} loading={busy} disabled={busy} icon={IconCheck} onClick={handleSubmit}>
+            <>{isEntree ? 'Valider l’entrée' : 'Valider la sortie'}</>
           </Button>
         </>
       }
@@ -498,8 +499,8 @@ export default function MouvementModal({ mvtType, dept, prodId: initialProdId })
                   </div>
                 </>
               ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, color: '#dc2626', fontSize: 12 }}>
-                  <span style={{ fontSize: 14 }}>⚠</span>
+                <div className="info-banner info-banner--danger" style={{ alignItems: 'flex-start' }}>
+                  <IconAlertTriangle size={16} style={{ flexShrink: 0 }} />
                   <span>
                     Aucun matériel « En service » disponible pour ce produit
                     {actifsIndispo.length > 0 && ` (${actifsIndispo.length} déjà sorti / en prêt / hors service)`}.
@@ -533,7 +534,7 @@ export default function MouvementModal({ mvtType, dept, prodId: initialProdId })
           <div className="form-row">
             <div className="form-group">
               <label className="form-label">Fournisseur</label>
-              {/* ⚠ Règle métier : fournisseur = liste paramétrée (plus de saisie libre) */}
+              {/* Règle métier : fournisseur = liste paramétrée (plus de saisie libre) */}
               <select className="form-select" value={fournisseur} onChange={e => setFournisseur(e.target.value)}>
                 <option value="">— Sélectionner un fournisseur —</option>
                 {fournisseurs.map(f => <option key={f} value={f}>{f}</option>)}

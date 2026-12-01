@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
-import { canManUsers, getLandingPath } from '@/lib/permissions'
+import { canManParams, canManUsers, getLandingPath, rolePermissionsFromRows } from '@/lib/permissions'
 
 export async function proxy(request) {
   let supabaseResponse = NextResponse.next({ request })
@@ -28,8 +28,10 @@ export async function proxy(request) {
 
   // Rafraîchir la session (obligatoire avec @supabase/ssr)
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser()
+  const isAuthenticated = !!user && !authError
 
   const { pathname } = request.nextUrl
 
@@ -52,40 +54,49 @@ export async function proxy(request) {
   }
 
   // Pas de session → rediriger vers /login
-  if (!session && !isPublic) {
+  if (!isAuthenticated && !isPublic) {
     return redirectTo('/login')
   }
 
   let profile = null
-  if (session?.user) {
+  if (isAuthenticated) {
     const { data } = await supabase
       .from('profiles')
       .select('role, is_active')
-      .eq('id', session.user.id)
+      .eq('id', user.id)
       .maybeSingle()
     profile = data
   }
 
-  if (session && !profile) {
+  if (isAuthenticated && !profile) {
     await supabase.auth.signOut()
     if (!isLoginPage) return redirectTo('/login', '?error=profile')
     return supabaseResponse
   }
 
-  if (session && profile.is_active === false) {
+  if (isAuthenticated && profile?.is_active === false) {
     await supabase.auth.signOut()
     if (!isLoginPage) return redirectTo('/login', '?error=disabled')
     return supabaseResponse
   }
 
   // Session active sur /login → landing selon le rôle Vanilla
-  if (session && isLoginPage) {
+  if (isAuthenticated && isLoginPage) {
     return redirectTo(getLandingPath(profile))
   }
 
-  const isAdminPage = pathname.startsWith('/utilisateurs') || pathname.startsWith('/params')
-  if (session && isAdminPage && !canManUsers(profile)) {
-    return redirectTo(getLandingPath(profile))
+  const isUsersPage = pathname.startsWith('/utilisateurs')
+  const isParamsPage = pathname.startsWith('/params')
+  if (isAuthenticated && (isUsersPage || isParamsPage)) {
+    const { data: permRows } = await supabase
+      .from('role_permissions').select('role, permissions').eq('role', profile.role)
+    const overrides = rolePermissionsFromRows(permRows)
+    const allowed = isUsersPage
+      ? canManUsers(profile, overrides)
+      : canManParams(profile, overrides)
+    if (!allowed) {
+      return redirectTo(getLandingPath(profile))
+    }
   }
 
   const canonicalPaths = {

@@ -24,8 +24,8 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     let active = true
     const verify = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (active) setStatus(session?.user ? 'ready' : 'invalid')
+      const { data: { user }, error } = await supabase.auth.getUser()
+      if (active) setStatus(user && !error ? 'ready' : 'invalid')
     }
     verify()
     return () => { active = false }

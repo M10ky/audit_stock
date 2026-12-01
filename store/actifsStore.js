@@ -55,7 +55,7 @@ export const useActifsStore = create((set, get) => ({
       if (seqRow) lastSeq = seqRow.current_seq || 0
 
       const now  = new Date().toISOString()
-      // ⚠ Règle métier : date manuelle pour mouvements historiques —
+      // Règle métier : date manuelle pour mouvements historiques —
       // `mvtDate` ({ date, ts, manual } résolu par MouvementModal) horodate
       // date_entree (ISO transaction) et date_achat (YYYY-MM-DD de la
       // transaction) ; absent ou null → now(), comportement historique

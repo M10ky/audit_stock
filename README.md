@@ -38,7 +38,8 @@ Variables d'environnement requises (`.env.local`) :
 Le flux self-service utilise `resetPasswordForEmail` (redirect vers
 `/auth/reset`) puis `updateUser({ password })` sur la page de reset. La route
 `POST /api/users/reset-password` reste réservée aux admins (`requireManUsers`)
-et n'est pas utilisée par le login public.
+et n'est pas utilisée par le login public. La création de compte passe par
+`POST /api/users` (invitation + profil), également réservée aux admins.
 
 ## Structure
 

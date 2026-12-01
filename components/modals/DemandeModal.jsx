@@ -3,6 +3,7 @@
 
 'use client'
 import { useState } from 'react'
+import { IconCheck } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useDataStore } from '@/store/dataStore'
@@ -80,10 +81,10 @@ export default function DemandeModal({ dept }) {
   })
 
   return (
-    <Modal title={`📋 Nouvelle Demande — ${dept}`} onClose={closeModal} footer={
+    <Modal title={`Nouvelle demande — ${dept}`} subtitle="Renseignez les informations de la demande" onClose={closeModal} footer={
       <>
         <Button variant="outline" onClick={closeModal}>Annuler</Button>
-       <Button loading={busy} disabled={busy} onClick={handleSubmit}>✓ Soumettre</Button>
+        <Button loading={busy} disabled={busy} icon={IconCheck} onClick={handleSubmit}>Soumettre</Button>
       </>
     }>
       <div className="form-row">

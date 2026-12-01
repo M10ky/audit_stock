@@ -8,7 +8,7 @@ import { useActifsStore } from '@/store/actifsStore'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useUiStore } from '@/store/uiStore'
 import { fmt, fmtDate, fmtMoney, fmtCompact } from '@/lib/helpers'
-import { STATUS_ACTIF, calcVNCActif, amortPctActif } from '@/lib/actifs'
+import { calcVNCActif, amortPctActif } from '@/lib/actifs'
 import { tauxLineaire, annuiteLineaire, amortColor } from '@/lib/amortissement'
 import { exportToCSV, todayFileDate } from '@/lib/csv'
 import AmortBar from '@/components/ui/badges/AmortBar'
@@ -99,12 +99,8 @@ export default function AmortissementTable() {
 
   return (
     <>
-      <div className="info-banner" style={{
-        background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 'var(--r)',
-        padding: '12px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10,
-        fontSize: 12, color: '#92400e',
-      }}>
-        <IconInfoCircle size={16} style={{ color: '#f59e0b', flexShrink: 0 }} />
+      <div className="info-banner info-banner--warning" style={{ marginBottom: 16 }}>
+        <IconInfoCircle size={16} style={{ flexShrink: 0 }} />
         <div>
           <strong>Méthode linéaire, par actif individuel :</strong> chaque actif amortit depuis sa
           propre date et sa propre valeur d&apos;achat, jusqu&apos;à sa valeur résiduelle éventuelle.
@@ -254,7 +250,7 @@ export default function AmortissementTable() {
       ) : (
         <div className="card">
           <div className="empty-state">
-            <div style={{ fontSize: 40, marginBottom: 10 }}>📉</div>
+            <IconTrendingDown size={32} style={{ marginBottom: 10, color: 'var(--text3)' }} />
             <p style={{ fontWeight: 700, color: 'var(--text)' }}>Aucun actif amortissable ne correspond aux filtres</p>
           </div>
         </div>

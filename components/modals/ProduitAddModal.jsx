@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { IconPlus, IconCheck } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useDataStore } from '@/store/dataStore'
@@ -48,10 +49,10 @@ export default function ProduitAddModal({ dept }) {
   }
 
   return (
-    <Modal title="+ Nouveau Produit" onClose={closeModal} footer={
+    <Modal title={<><IconPlus size={16} /> Nouveau produit</>} onClose={closeModal} footer={
       <>
         <Button variant="outline" onClick={closeModal}>Annuler</Button>
-        <Button loading={loading} onClick={handleSubmit}>✓ Créer</Button>
+        <Button loading={loading} icon={IconCheck} onClick={handleSubmit}>Créer</Button>
       </>
     }>
       <div className="form-row">
@@ -86,7 +87,7 @@ export default function ProduitAddModal({ dept }) {
 
       <div style={{
         marginTop: 14, padding: '11px 14px', background: 'var(--green-l)',
-        border: '1.5px solid #bbf7d0', borderRadius: 'var(--r-sm)',
+        border: '1px solid var(--green-l)', borderRadius: 'var(--r-sm)',
       }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', margin: 0 }}>
           <input
@@ -94,7 +95,7 @@ export default function ProduitAddModal({ dept }) {
             onChange={e => set('isAmortissable', e.target.checked)}
             style={{ width: 'auto', accentColor: 'var(--teal)', cursor: 'pointer' }}
           />
-          <span style={{ fontSize: 12, color: '#065f46', fontWeight: 600 }}>Suivi individuel amortissable</span>
+          <span style={{ fontSize: 12, color: 'var(--green)', fontWeight: 600 }}>Suivi individuel amortissable</span>
           <span style={{ fontSize: 10, color: 'var(--text3)' }}>— génère une fiche CNTO-… à chaque entrée</span>
         </label>
       </div>
@@ -105,7 +106,7 @@ export default function ProduitAddModal({ dept }) {
         fontSize: 11.5, color: 'var(--teal-d)',
       }}>
         <strong>Stock initialisé à 0.</strong> Le prix et la valeur sont définis lors des entrées de stock.
-        Les paramètres financiers (valeur d&apos;achat, durée d&apos;amortissement) se configurent ensuite via ✏ dans l&apos;inventaire.
+        Les paramètres financiers (valeur d&apos;achat, durée d&apos;amortissement) se configurent ensuite depuis l&apos;inventaire.
       </div>
     </Modal>
   )

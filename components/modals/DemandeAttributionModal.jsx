@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { IconCheck } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useActifsStore } from '@/store/actifsStore'
@@ -89,14 +90,15 @@ export default function DemandeAttributionModal({ demande, produit, dept }) {
 
   return (
     <Modal
-      title={`📋 Attribution de matériel — ${demande.produit}`}
+      title={`Attribution de matériel — ${demande.produit}`}
+      subtitle="Sélectionnez les unités à attribuer"
       size="lg"
       onClose={closeModal}
       footer={
         <>
           <Button variant="outline" onClick={closeModal}>Annuler</Button>
-          <Button loading={busy} disabled={busy} style={{ background: color, borderColor: color }} onClick={handleSubmit}>
-            ✓ Attribuer et valider
+          <Button loading={busy} disabled={busy} icon={IconCheck} style={{ background: color, borderColor: color }} onClick={handleSubmit}>
+            Attribuer et valider
           </Button>
         </>
       }

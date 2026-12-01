@@ -8,5 +8,6 @@ import { getPermissions } from '@/lib/permissions'
  */
 export function usePermissions() {
   const profile = useAuthStore((s) => s.profile)
-  return getPermissions(profile)
+  const rolePermissions = useAuthStore((s) => s.rolePermissions)
+  return getPermissions(profile, rolePermissions)
 }

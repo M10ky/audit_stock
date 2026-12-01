@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { IconEdit, IconCheck } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useDataStore } from '@/store/dataStore'
@@ -58,19 +59,19 @@ export default function MouvementEditModal({ mv }) {
     }
     // Règle métier (js/stock.js submitEditMvt) : visibilité du dept revérifiée
     // avant correction, en plus du droit de gestion.
-    if (mv.dept === 'IT' && !perm.canSeeIT && !perm.isAdmin) {
+    if (mv.dept === 'IT' && !perm.canSeeIT) {
       showToast('Action non autorisée', 'error')
       return
     }
-    if (mv.dept === 'Finance' && !perm.canSeeFin && !perm.isAdmin) {
+    if (mv.dept === 'Finance' && !perm.canSeeFin) {
       showToast('Action non autorisée', 'error')
       return
     }
-    if (mv.dept === 'IT' && !perm.canManIT && !perm.isAdmin) {
+    if (mv.dept === 'IT' && !perm.canManIT) {
       showToast('Action non autorisée', 'error')
       return
     }
-    if (mv.dept === 'Finance' && !perm.canManFin && !perm.isAdmin) {
+    if (mv.dept === 'Finance' && !perm.canManFin) {
       showToast('Action non autorisée', 'error')
       return
     }
@@ -124,11 +125,11 @@ export default function MouvementEditModal({ mv }) {
       showToast('Action non autorisée', 'error')
       return
     }
-    if (mv.dept === 'IT' && !perm.canManIT && !perm.isAdmin) {
+    if (mv.dept === 'IT' && !perm.canManIT) {
       showToast('Action non autorisée', 'error')
       return
     }
-    if (mv.dept === 'Finance' && !perm.canManFin && !perm.isAdmin) {
+    if (mv.dept === 'Finance' && !perm.canManFin) {
       showToast('Action non autorisée', 'error')
       return
     }
@@ -140,16 +141,17 @@ export default function MouvementEditModal({ mv }) {
   const color = mv.dept === 'IT' ? 'var(--indigo)' : 'var(--green)'
 
   return (
-    <Modal title="✏ Corriger le mouvement" onClose={closeModal} footer={
+    <Modal title={<><IconEdit size={16} /> Corriger le mouvement</>} onClose={closeModal} footer={
       <>
         <Button variant="outline" onClick={closeModal}>Annuler</Button>
         <Button
           loading={busy}
           disabled={busy}
+          icon={IconCheck}
           style={{ background: color, borderColor: color }}
           onClick={handleSubmit}
         >
-          ✓ Enregistrer
+          Enregistrer
         </Button>
       </>
     }>

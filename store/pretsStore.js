@@ -26,9 +26,9 @@ export function isValidTransition(map, from, to) {
 // Règle métier : mirroring js/prets.js, chaque RPC prêt est protégée côté
 // client — le store revérifie le droit de gestion du département du prêt.
 function canManagePret(dept) {
-  const profile = useAuthStore.getState().profile
-  if (dept === 'IT') return canManIT(profile)
-  if (dept === 'Finance') return canManFin(profile)
+  const { profile, rolePermissions } = useAuthStore.getState()
+  if (dept === 'IT') return canManIT(profile, rolePermissions)
+  if (dept === 'Finance') return canManFin(profile, rolePermissions)
   return false
 }
 

@@ -1,19 +1,26 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { IconUsers, IconShieldCheck, IconAlertTriangle, IconDownload, IconTrash, IconMail } from '@tabler/icons-react'
+import {
+  IconUsers, IconShieldCheck, IconDownload, IconTrash,
+  IconMail, IconUserPlus, IconCheck, IconPencil, IconDeviceFloppy,
+  IconX, IconAlertTriangle,
+} from '@tabler/icons-react'
 import { useAuthStore } from '@/store/authStore'
 import { useUiStore } from '@/store/uiStore'
 import { useInlineFilter } from '@/hooks/useInlineFilter'
 import { createClient } from '@/lib/supabase/client'
 import { fmtDT } from '@/lib/helpers'
 import { exportToCSV, todayFileDate } from '@/lib/csv'
-import { getPermissions } from '@/lib/permissions'
+import {
+  PERMISSION_GROUPS, PERMISSION_KEYS, ROLES,
+  findDuplicateRole, getAllRolePermissions, getPermissions, getRolePermissions,
+} from '@/lib/permissions'
 import Button from '@/components/ui/Button'
 import KpiCard from '@/components/ui/KpiCard'
+import Modal from '@/components/ui/Modal'
 import InlineSearchBar from '@/components/search/InlineSearchBar'
 
-// Rôles référencés par les KPI, les filtres, les selects et la légende —
-// descriptions alignées sur lib/permissions.js (RBAC réel, non modifiable ici).
+// Rôles référencés par les KPI, les filtres, les selects et la matrice RBAC.
 const ROLE_DEFS = [
   { role: 'Administrateur',      dept: 'both',    label: 'Admin',         color: '#6d28d9', description: 'Accès complet, gestion des comptes et paramètres.' },
   { role: 'Support IT',          dept: 'IT',      label: 'Support IT',    color: '#3730a3', description: 'Gestion du stock et des demandes IT.' },
@@ -38,11 +45,22 @@ export default function UtilisateursTable() {
   const loadAllProfiles   = useAuthStore(s => s.loadAllProfiles)
   const toggleUserActive  = useAuthStore(s => s.toggleUserActive)
   const updateUserRole    = useAuthStore(s => s.updateUserRole)
+  const rolePermissions   = useAuthStore(s => s.rolePermissions)
+  const setRolePermissions = useAuthStore(s => s.setRolePermissions)
   const { showToast, openConfirm, withSubmitLock } = useUiStore()
 
   // Ligne en cours de mutation : feedback loading par ligne + anti-double-clic
   // (les <Button loading> de la ligne sont désactivés pendant le fetch)
   const [busyRowId, setBusyRowId] = useState(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [selectedRole, setSelectedRole] = useState(ROLE_DEFS[0].role)
+  const [permEdit, setPermEdit] = useState(false)
+  const [permDraft, setPermDraft] = useState(null)
+  const [savingPerms, setSavingPerms] = useState(false)
+  const [form, setForm] = useState({
+    name: '', email: '', role: ROLES_OPTIONS[1], dept: 'IT', is_active: true,
+  })
 
   useEffect(() => {
     // Toast d'erreur si le chargement échoue (RLS / réseau) — sinon la liste
@@ -73,10 +91,7 @@ export default function UtilisateursTable() {
       .map(({ r, n }) => ({ lbl: r.label, val: n, s: 'utilisateur(s)', c: r.color })),
   ].slice(0, 8)
 
-  const canManageUsers = getPermissions(profile).canManUsers
-  const inactiveAccounts = allProfiles.filter(u => !u.is_active)
-  const adminCount = allProfiles.filter(u => u.role === 'Administrateur').length
-  const missingEmailCount = allProfiles.filter(u => !u.email).length
+  const canManageUsers = getPermissions(profile, rolePermissions).canManUsers
 
   // Auto-protection : on ne permet jamais à un admin de modifier son propre
   // rôle/département/statut depuis ce tableau — un mauvais clic sur sa
@@ -170,7 +185,7 @@ export default function UtilisateursTable() {
     if (p.id === user?.id) return showToast('Impossible de supprimer votre propre compte', 'error')
     openConfirm({
       title: `Supprimer le profil de « ${p.name} » ?`,
-      message: 'Le profil sera retiré de l’application et le compte Supabase Auth supprimé. Cette action est irréversible.',
+      message: 'Le compte sera retiré de l’application et l’accès sera révoqué. Cette action est irréversible.',
       danger: true,
       onConfirm: () => withSubmitLock(async () => {
         setBusyRowId(p.id)
@@ -189,6 +204,39 @@ export default function UtilisateursTable() {
     })
   }
 
+  const setCreateField = (key, value) => setForm(s => ({
+    ...s,
+    [key]: value,
+    ...(key === 'role' ? { dept: ROLE_DEFS.find(r => r.role === value)?.dept || s.dept } : {}),
+  }))
+
+  const handleCreate = () => withSubmitLock(async () => {
+    if (form.name.trim().length < 2) return showToast('Le nom doit contenir au moins 2 caractères', 'error')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      return showToast('Adresse email invalide', 'error')
+    }
+    setCreating(true)
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || data?.error) {
+        return showToast('Erreur : ' + (data?.error || 'création impossible'), 'error')
+      }
+      showToast(`Compte créé pour ${data.user?.name || form.name} — invitation envoyée`)
+      await loadAllProfiles(supabase)
+      setForm({ name: '', email: '', role: ROLES_OPTIONS[1], dept: 'IT', is_active: true })
+      setCreateOpen(false)
+    } catch (e) {
+      showToast('Erreur réseau : ' + (e?.message || 'création impossible'), 'error')
+    } finally {
+      setCreating(false)
+    }
+  })
+
   // Règle métier (js/export.js exportUtilisateursCSV) : export sans filtre de
   // la liste complète des profils ; ouverture réservée à l'administrateur
   // (gating page canManUsers). Département 'both' → « IT + Finance » ;
@@ -206,6 +254,70 @@ export default function UtilisateursTable() {
     exportToCSV(rows, headers, `utilisateurs_${todayFileDate()}.csv`)
   }
 
+  const savedPermissions = getAllRolePermissions(rolePermissions)
+  const roleDef = ROLE_DEFS.find(r => r.role === selectedRole) || ROLE_DEFS[0]
+  const roleFlags = permEdit && permDraft ? permDraft[roleDef.role] : getRolePermissions(roleDef, rolePermissions)
+  const roleCount = allProfiles.filter(u => u.role === roleDef.role).length
+  const duplicateRole = findDuplicateRole(roleDef.role, permEdit ? permDraft : rolePermissions)
+  const permissionsDirty = !!permDraft && Object.values(ROLES).some(role =>
+    PERMISSION_KEYS.some(key => permDraft[role]?.[key] !== savedPermissions[role]?.[key])
+  )
+
+  const handleStartPermissionEdit = () => {
+    if (!canManageUsers) return
+    setPermDraft(getAllRolePermissions(rolePermissions))
+    setPermEdit(true)
+  }
+
+  const handleCancelPermissionEdit = () => {
+    setPermDraft(null)
+    setPermEdit(false)
+  }
+
+  const handleTogglePermission = (key, nextValue) => {
+    if (!permEdit || !permDraft) return
+    const nextFlags = { ...permDraft[roleDef.role], [key]: nextValue }
+    if (roleDef.role === ROLES.ADMIN && !Object.values(nextFlags).some(Boolean)) {
+      openConfirm({
+        title: 'Retirer toutes les permissions à l’Administrateur ?',
+        message: 'Ce rôle perdra tous les accès. La gestion des comptes et des paramètres peut devenir inaccessible.',
+        danger: true,
+        onConfirm: () => setPermDraft(d => ({ ...d, [roleDef.role]: nextFlags })),
+      })
+      return
+    }
+    setPermDraft(d => ({ ...d, [roleDef.role]: nextFlags }))
+  }
+
+  const handleSavePermissions = () => withSubmitLock(async () => {
+    if (!permDraft) return
+    setSavingPerms(true)
+    try {
+      const res = await fetch('/api/role-permissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ permissions: permDraft }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || data?.error) {
+        return showToast('Erreur : ' + (data?.error || 'enregistrement impossible'), 'error')
+      }
+      setRolePermissions(data.permissions || permDraft)
+      setPermDraft(null)
+      setPermEdit(false)
+      showToast('Permissions enregistrées')
+    } catch (e) {
+      showToast('Erreur réseau : ' + (e?.message || 'enregistrement impossible'), 'error')
+    } finally {
+      setSavingPerms(false)
+    }
+  })
+
+  const showRoleAccounts = () => {
+    setFilterState(s => ({ ...s, role: roleDef.role }))
+    document.getElementById('annuaire-comptes')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
     <>
       <div className="kpi-grid">
@@ -215,64 +327,110 @@ export default function UtilisateursTable() {
         ))}
       </div>
 
-      <div className="card" style={{ marginBottom: 12 }}>
+      <div className="card">
         <div className="card-header">
           <div className="card-header-title">
-            <IconShieldCheck size={16} /> Création de compte
+            <IconUserPlus size={16} /> Création de compte
           </div>
+          <Button icon={IconUserPlus} disabled={!canManageUsers} onClick={() => setCreateOpen(true)}>
+            Nouveau compte
+          </Button>
         </div>
-        <div className="card-body" style={{ fontSize: 12.5, color: 'var(--text2)', lineHeight: 1.6 }}>
-          Créez le compte dans <strong>Supabase → Authentication → Users → Invite User</strong>,
-          puis ajoutez la ligne <code>profiles</code> avec le même UUID et le rôle souhaité.
+        <div className="card-body">
+          <div className="info-banner">
+            <IconShieldCheck size={16} />
+            <div>Créez un compte, définissez son rôle et ses départements. Une invitation est envoyée par email.</div>
+          </div>
         </div>
       </div>
 
-      <div className="card" style={{ marginBottom: 12 }}>
+      <div className="card">
         <div className="card-header">
           <div className="card-header-title">
-            <IconAlertTriangle size={16} /> Pilotage des comptes
+            <IconShieldCheck size={16} /> Rôles et permissions
+          </div>
+          <div className="perm-actions">
+            {permEdit ? (
+              <>
+                {permissionsDirty && <span className="badge perm-dirty">Non enregistré</span>}
+                <Button size="sm" variant="outline" icon={IconX} disabled={savingPerms} onClick={handleCancelPermissionEdit}>
+                  Annuler
+                </Button>
+                <Button size="sm" icon={IconDeviceFloppy} loading={savingPerms} disabled={savingPerms || !permissionsDirty} onClick={handleSavePermissions}>
+                  Enregistrer
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="badge">{ROLE_DEFS.length} profils</span>
+                {canManageUsers && (
+                  <Button size="sm" variant="outline" icon={IconPencil} onClick={handleStartPermissionEdit}>
+                    Modifier les permissions
+                  </Button>
+                )}
+              </>
+            )}
           </div>
         </div>
         <div className="card-body">
-          <div className="pilot-stats">
-            <span>Inactifs : <strong>{inactifs}</strong></span>
-            <span>Administrateurs : <strong>{adminCount}</strong></span>
-            <span>Sans email : <strong>{missingEmailCount}</strong></span>
+          <div className="role-tabs">
+            {ROLE_DEFS.map(r => (
+              <button
+                key={r.role}
+                type="button"
+                className={`role-tab${r.role === roleDef.role ? ' on' : ''}`}
+                style={r.role === roleDef.role ? { borderColor: r.color, color: r.color } : undefined}
+                disabled={savingPerms}
+                onClick={() => setSelectedRole(r.role)}
+              >
+                <span className="role-tab-dot" style={{ background: r.color }} />
+                {r.label}
+              </button>
+            ))}
           </div>
-          {inactiveAccounts.length > 0 ? (
-            <div className="pilot-block">
-              <div className="pilot-title">Comptes inactifs</div>
-              {inactiveAccounts.slice(0, 5).map(p => (
-                <div key={p.id} className="pilot-row">
-                  <div className="pilot-identity">
-                    <strong>{p.name}</strong>
-                    <span>{p.email || 'Email manquant'}</span>
-                  </div>
-                  {canManageUsers && (
-                    <Button size="sm" variant="outline" loading={busyRowId === p.id}
-                      onClick={() => handleToggleActive(p)}>
-                      Activer
-                    </Button>
-                  )}
-                </div>
-              ))}
-              {inactiveAccounts.length > 5 && (
-                <div className="pilot-more">+ {inactiveAccounts.length - 5} autre(s) dans l’annuaire</div>
-              )}
+
+          <div className="role-summary">
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{roleDef.role}</div>
+              <div style={{ fontSize: 12, color: 'var(--text2)' }}>{roleDef.description}</div>
             </div>
-          ) : (
-            <div className="pilot-empty">Aucun compte inactif.</div>
+            <span className="badge">{roleCount} compte{roleCount !== 1 ? 's' : ''}</span>
+            <Button variant="outline" size="sm" icon={IconUsers} onClick={showRoleAccounts}>
+              Voir les comptes
+            </Button>
+          </div>
+
+          {duplicateRole && (
+            <div className="perm-warning">
+              <IconAlertTriangle size={14} />
+              <span>Ce rôle a maintenant les mêmes permissions que <strong>{duplicateRole}</strong>.</span>
+            </div>
           )}
-          <div className="pilot-block">
-            <div className="pilot-title">Rôles (lecture seule)</div>
-            <div className="pilot-roles">
-              {ROLE_DEFS.map(r => (
-                <div key={r.role} className="pilot-role">
-                  <span className="pilot-role-name">{r.label}</span>
-                  <span className="pilot-role-desc">{r.description}</span>
-                </div>
-              ))}
-            </div>
+
+          <div className="perm-grid">
+            {PERMISSION_GROUPS.map(group => (
+              <div key={group.title} className="perm-group">
+                <div className="perm-group-title">{group.title}</div>
+                {group.items.map(item => {
+                  const allowed = !!roleFlags[item.key]
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      className={`perm-row${permEdit ? ' clickable' : ''}`}
+                      disabled={!permEdit || savingPerms}
+                      aria-pressed={allowed}
+                      onClick={() => handleTogglePermission(item.key, !allowed)}
+                    >
+                      <span className={`perm-icon ${allowed ? 'allowed' : 'denied'}`}>
+                        {allowed ? <IconCheck size={12} /> : <IconX size={12} />}
+                      </span>
+                      {item.label}
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -292,7 +450,7 @@ export default function UtilisateursTable() {
         />
       </div>
 
-      <div className="card">
+      <div className="card" id="annuaire-comptes">
         <div className="card-header">
           <div className="card-header-title">
             <IconUsers size={16} /> Annuaire des comptes — {filtered.length} / {allProfiles.length}
@@ -325,7 +483,7 @@ export default function UtilisateursTable() {
                         </div>
                         <div>
                           <div style={{ fontWeight: 600, fontSize: 12.5 }}>{p.name}{isSelf ? ' (vous)' : ''}</div>
-                          <div style={{ fontSize: 10, color: 'var(--text3)' }}>{p.email || p.id.slice(0, 12) + '…'}</div>
+                           <div style={{ fontSize: 10, color: 'var(--text3)' }}>{p.email || 'Email manquant'}</div>
                         </div>
                       </div>
                     </td>
@@ -349,8 +507,8 @@ export default function UtilisateursTable() {
                     </td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span className="status-dot" style={{ background: p.is_active ? '#22c55e' : '#94a3b8' }} />
-                        <span style={{ fontSize: 11.5, color: p.is_active ? '#16a34a' : '#94a3b8', fontWeight: 600 }}>
+                         <span className="status-dot" style={{ background: p.is_active ? 'var(--green)' : 'var(--text3)' }} />
+                         <span style={{ fontSize: 11.5, color: p.is_active ? 'var(--green)' : 'var(--text3)', fontWeight: 600 }}>
                           {p.is_active ? 'Actif' : 'Inactif'}
                         </span>
                       </div>
@@ -387,6 +545,76 @@ export default function UtilisateursTable() {
           </table>
         </div>
       </div>
+
+      {createOpen && (
+        <Modal
+          title={<><IconUserPlus size={16} /> Nouveau compte</>}
+          subtitle="Créez un accès et envoyez une invitation"
+          onClose={() => setCreateOpen(false)}
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setCreateOpen(false)}>Annuler</Button>
+              <Button icon={IconCheck} loading={creating} disabled={creating} onClick={handleCreate}>
+                Créer le compte
+              </Button>
+            </>
+          }
+        >
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label" htmlFor="new-user-name">Nom complet <span className="req">*</span></label>
+              <input
+                id="new-user-name" className="form-input" value={form.name}
+                onChange={e => setCreateField('name', e.target.value)}
+                placeholder="Nom et prénom" autoComplete="name"
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="new-user-email">Email <span className="req">*</span></label>
+              <input
+                id="new-user-email" className="form-input" type="email" value={form.email}
+                onChange={e => setCreateField('email', e.target.value)}
+                placeholder="prenom.nom@entreprise.fr" autoComplete="email"
+              />
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label" htmlFor="new-user-role">Rôle <span className="req">*</span></label>
+              <select
+                id="new-user-role" className="form-select" value={form.role}
+                onChange={e => setCreateField('role', e.target.value)}
+              >
+                {ROLES_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
+              <div className="form-hint">{ROLE_DEFS.find(r => r.role === form.role)?.description}</div>
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="new-user-dept">Département <span className="req">*</span></label>
+              <select
+                id="new-user-dept" className="form-select" value={form.dept}
+                onChange={e => setCreateField('dept', e.target.value)}
+              >
+                {DEPT_OPTIONS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <label className="form-check-row">
+            <input
+              type="checkbox" checked={form.is_active}
+              onChange={e => setCreateField('is_active', e.target.checked)}
+            />
+            <span>Activer le compte immédiatement</span>
+          </label>
+
+          <div className="info-banner" style={{ marginTop: 12 }}>
+            <IconMail size={16} />
+            <div>Un email d’invitation sera envoyé à l’adresse renseignée pour définir le mot de passe.</div>
+          </div>
+        </Modal>
+      )}
     </>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 import { useEffect } from 'react'
-import { IconPlus, IconEdit, IconTrash, IconPackage, IconDownload } from '@tabler/icons-react'
+import { IconPlus, IconEdit, IconTrash, IconPackage, IconDownload, IconAlertTriangle } from '@tabler/icons-react'
 import { useDataStore }    from '@/store/dataStore'
 import { useUiStore }      from '@/store/uiStore'
 import { usePermissions }  from '@/hooks/usePermissions'
@@ -137,10 +137,9 @@ export default function ProduitsTable({ dept }) {
               </span>
             )}
             {nbDesyncActifs > 0 && (
-              <span className="badge"
-                style={{ background: '#fef3c7', color: '#b45309', fontWeight: 600 }}
+              <span className="badge badge-critique"
                 title="Stock déclaré différent du nombre d'actifs réels En service">
-                ⚠ {nbDesyncActifs} produit(s) actif(s) réel(s)
+                <IconAlertTriangle size={12} /> {nbDesyncActifs} produit(s) actif(s) réel(s)
               </span>
             )}
           </div>
@@ -196,8 +195,8 @@ export default function ProduitsTable({ dept }) {
                         <span dangerouslySetInnerHTML={highlight(p.nom, q)} />
                         {/* Mirrors js/stock.js : mention « Produit inactif » sous le nom */}
                         {inactif && (
-                          <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text3)', letterSpacing: 0.2 }}>
-                            ✕ Produit inactif
+                          <span className="text-muted" style={{ fontSize: 10.5, fontWeight: 600 }}>
+                            Produit inactif
                           </span>
                         )}
                       </div>
@@ -211,7 +210,7 @@ export default function ProduitsTable({ dept }) {
 
                     <td>
                       {p.emplacement
-                        ? <span className="badge" style={{ background: '#dbeafe', color: '#1e40af' }}>
+                        ? <span className="badge badge-it">
                             <span dangerouslySetInnerHTML={highlight(p.emplacement, q)} />
                           </span>
                         : <span className="text-muted">—</span>}
@@ -238,13 +237,8 @@ export default function ProduitsTable({ dept }) {
                         {inactif
                           ? <span style={{ color: '#94a3b8', fontSize: 11 }}>—</span>
                           : <StatusTag stock={p.stock} seuil={p.seuil} />}
-                        <span style={{
-                          fontSize: 9.5, fontWeight: 700,
-                          color: inactif ? '#94a3b8' : '#16a34a',
-                          background: inactif ? '#f1f5f9' : '#dcfce7',
-                          padding: '1px 6px', borderRadius: 9999, alignSelf: 'flex-start',
-                        }}>
-                          {inactif ? '✕ Inactif' : '✓ Actif'}
+                        <span className={`badge ${inactif ? 'badge-normale' : 'badge-dispo'}`} style={{ alignSelf: 'flex-start' }}>
+                          {inactif ? 'Inactif' : 'Actif'}
                         </span>
                       </div>
                     </td>
@@ -259,7 +253,7 @@ export default function ProduitsTable({ dept }) {
                             onClick={() => handleToggleActif(p)}
                             title={inactif ? 'Cliquer pour réactiver ce produit' : 'Cliquer pour désactiver ce produit'}
                           >
-                            {inactif ? '✓ Activer' : '✕ Désactiver'}
+                            {inactif ? 'Activer' : 'Désactiver'}
                           </button>
                           <Button
                             size="icon" variant="outline"
@@ -268,7 +262,7 @@ export default function ProduitsTable({ dept }) {
                           >
                             <IconEdit size={14} />
                           </Button>
-                          {perm.isAdmin && (
+                          {(dept === 'IT' ? perm.canManIT : perm.canManFin) && (
                             <Button
                               size="icon" variant="outline"
                               onClick={() => handleDelete(p)}

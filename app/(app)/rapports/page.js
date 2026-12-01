@@ -531,8 +531,9 @@ function RapportsContent({ perm }) {
               <span className="badge">{showP ? 'Montants visibles' : 'Montants masqués'}</span>
             </div>
             <div className="card-body">
-              <div style={{ marginBottom: 12, padding: 10, background: 'var(--bg)', color: 'var(--text2)', fontSize: 12 }}>
-                Semaine <strong>lundi → dimanche</strong> · date de transaction = <code>created_at || date</code>. Le rapport est indépendant du filtre de période de la barre supérieure.
+              <div className="info-banner" style={{ marginBottom: 12 }}>
+                <IconInfoCircle size={16} />
+                <div>Semaine du lundi au dimanche · Basé sur la date de transaction.</div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 12, fontWeight: 700, marginRight: 'auto' }}>{labelSemaine(weekStart, weekEnd)}</span>
@@ -602,21 +603,9 @@ function RapportsContent({ perm }) {
         <>
           <div
             className="info-banner"
-            style={{
-              marginBottom: 14,
-              flexWrap: 'wrap',
-              background: 'linear-gradient(135deg, var(--info-bg, #eff6ff), var(--ok-bg, #f0fdf4))',
-              border: '1px solid var(--info-bd, #bfdbfe)',
-              borderRadius: 10,
-              padding: '12px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              fontSize: 12,
-              color: 'var(--info-fg, #1d4ed8)',
-            }}
+            style={{ marginBottom: 14, flexWrap: 'wrap' }}
           >
-            <IconInfoCircle size={16} style={{ color: '#0ea5e9' }} />
+            <IconInfoCircle size={16} />
             <div>Vue patrimoniale légère. Le registre complet et l&apos;amortissement restent sur la page <strong>Amortissement</strong>.</div>
             <div style={{ marginLeft: 'auto' }}>
               <Button variant="indigo" icon={IconArrowRight} onClick={() => router.push('/amortissement')}>
@@ -648,17 +637,6 @@ function RapportsContent({ perm }) {
           ) : (
             <div
               className="info-banner"
-              style={{
-                background: 'linear-gradient(135deg, var(--info-bg, #eff6ff), var(--ok-bg, #f0fdf4))',
-                border: '1px solid var(--info-bd, #bfdbfe)',
-                borderRadius: 10,
-                padding: '12px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                fontSize: 12,
-                color: 'var(--info-fg, #1d4ed8)',
-              }}
             >
               <IconDevicesOff size={16} style={{ color: '#94a3b8' }} />
               <div>Aucun actif individuel visible pour votre périmètre.</div>
@@ -771,40 +749,18 @@ function RapportsContent({ perm }) {
         <>
           <div
             className="info-banner"
-            style={{
-              marginBottom: 14,
-              background: 'linear-gradient(135deg, var(--info-bg, #eff6ff), var(--ok-bg, #f0fdf4))',
-              border: '1px solid var(--info-bd, #bfdbfe)',
-              borderRadius: 10,
-              padding: '12px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              fontSize: 12,
-              color: 'var(--info-fg, #1d4ed8)',
-            }}
+            style={{ marginBottom: 14 }}
           >
-            <IconFilter size={16} style={{ color: '#0ea5e9' }} />
+            <IconFilter size={16} />
             <div>Période analysée : <strong>{periodeLbl}</strong> — filtre de la barre supérieure.</div>
           </div>
 
           {mvtPeriode.length === 0 && (
             <div
-              className="info-banner"
-              style={{
-                marginBottom: 14,
-                background: 'var(--warn-bg, #fef3c7)',
-                border: '1px solid var(--warn-bd, #fcd34d)',
-                borderRadius: 10,
-                padding: '12px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                fontSize: 12,
-                color: 'var(--warn-fg, #b45309)',
-              }}
+              className="info-banner info-banner--warning"
+              style={{ marginBottom: 14 }}
             >
-              <IconCalendarOff size={16} style={{ color: '#f59e0b' }} />
+              <IconCalendarOff size={16} />
               <div>Aucun mouvement enregistré sur la période sélectionnée.</div>
             </div>
           )}

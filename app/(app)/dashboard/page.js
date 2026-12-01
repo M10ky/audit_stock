@@ -2,6 +2,7 @@
 import { useMemo } from 'react'
 import {
   IconDeviceLaptop, IconCash, IconBellRinging, IconClipboardList, IconActivity, IconTrophy,
+  IconInfoCircle, IconChartInfographic, IconAlertTriangle,
 } from '@tabler/icons-react'
 import { useDataStore } from '@/store/dataStore'
 import { useActifsStore } from '@/store/actifsStore'
@@ -148,8 +149,8 @@ export default function DashboardPage() {
       </div>
 
       {showInfoBanner && (
-        <div className="info-banner">
-          <i className="ti ti-info-circle" />
+        <div className="info-banner" style={{ marginBottom: 14 }}>
+          <IconInfoCircle size={16} />
           <div>
             Vous consultez en <strong>mode lecture</strong>. Pour demander du matériel,
             utilisez la section <strong>Demandes</strong>.
@@ -159,14 +160,14 @@ export default function DashboardPage() {
 
       {lecteur && (
         <>
-          <div className="info-banner" style={{ background: 'linear-gradient(135deg,#eef2ff,#f0fdf9)', borderColor: '#c7d2fe', color: '#3730a3', marginBottom: 14 }}>
-            <i className="ti ti-chart-infographic" style={{ color: '#4f46e5' }} />
+          <div className="info-banner" style={{ marginBottom: 14 }}>
+            <IconChartInfographic size={16} />
             <div><strong>Vue de pilotage stratégique.</strong> Synthèse consolidée IT + Finance — lecture seule.</div>
           </div>
 
           {(lecteur.alertesMaj.ruptures > 0 || lecteur.alertesMaj.retard30 > 0) && (
-            <div className="info-banner" style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#dc2626', marginBottom: 14 }}>
-              <i className="ti ti-alert-triangle" style={{ color: '#dc2626' }} />
+            <div className="info-banner info-banner--danger" style={{ marginBottom: 14 }}>
+              <IconAlertTriangle size={16} />
               <div>
                 {lecteur.alertesMaj.ruptures > 0 && <><strong>{lecteur.alertesMaj.ruptures}</strong> produit(s) en rupture critique. </>}
                 {lecteur.alertesMaj.retard30 > 0 && <><strong>{lecteur.alertesMaj.retard30}</strong> prêt(s) en retard de plus de 30 jours.</>}

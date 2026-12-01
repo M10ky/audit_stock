@@ -2,7 +2,7 @@
 // export default function AlertesTable() { return null }
 
 'use client'
-import { IconBellRinging, IconPackage, IconDownload } from '@tabler/icons-react'
+import { IconBellRinging, IconPackage, IconDownload, IconCircleCheck } from '@tabler/icons-react'
 import { useDataStore } from '@/store/dataStore'
 import { useUiStore } from '@/store/uiStore'
 import { fmtDate } from '@/lib/helpers'
@@ -40,7 +40,7 @@ export default function AlertesTable({ dept }) {
       {sorted.length === 0 ? (
         <div className="card">
           <div className="empty-state">
-            <div style={{ fontSize: 40, marginBottom: 10 }}>✅</div>
+            <IconCircleCheck size={32} style={{ marginBottom: 10, color: 'var(--green)' }} />
             <p style={{ fontWeight: 700, color: 'var(--text)' }}>Aucune alerte active</p>
             <p>Tous les stocks sont au-dessus de leurs seuils critiques</p>
           </div>
@@ -63,11 +63,13 @@ export default function AlertesTable({ dept }) {
           <tbody>
             {sorted.map(p => (
               <tr key={p.id}>
-                <td style={{ fontSize: 18 }}>{p.stock === 0 ? '🔴' : '🟠'}</td>
+                <td>{p.stock === 0
+                  ? <span className="badge badge-rupture">Rupture</span>
+                  : <span className="badge badge-critique">Sous le seuil</span>}</td>
                 <td className="cell-name">{p.nom}</td>
                 <td><span className="badge" style={{ background: 'var(--bg)', color: 'var(--text2)' }}>{p.categorie}</span></td>
                 <td>{p.emplacement
-                  ? <span className="badge" style={{ background: '#dbeafe', color: '#1e40af' }}>{p.emplacement}</span>
+                  ? <span className="badge badge-it">{p.emplacement}</span>
                   : <span className="text-muted">—</span>}</td>
                 <td><span className="stock-val" style={{ color: p.stock === 0 ? 'var(--red)' : 'var(--amber)' }}>{p.stock}</span></td>
                 <td className="text-muted">{p.seuil}</td>

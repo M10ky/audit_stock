@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuthStore } from '@/store/authStore'
-import { canSeeIT, canSeeFin, isAdmin } from '@/lib/permissions'
+import { canSeeIT, canSeeFin, canManUsers } from '@/lib/permissions'
 import { useDataStore } from '@/store/dataStore'
 import { useActifsStore } from '@/store/actifsStore'
 import { usePretsStore } from '@/store/pretsStore'
@@ -14,6 +14,7 @@ import { usePretsStore } from '@/store/pretsStore'
 export function useInitialData() {
   const supabase = createClient()
   const profile  = useAuthStore(s => s.profile)
+  const rolePermissions = useAuthStore(s => s.rolePermissions)
   const done     = useRef(false)
 
   const loadProduits           = useDataStore(s => s.loadProduits)
@@ -29,8 +30,8 @@ export function useInitialData() {
     if (!profile || done.current) return
     done.current = true
 
-    const seeIT = canSeeIT(profile)
-    const seeFin = canSeeFin(profile)
+    const seeIT = canSeeIT(profile, rolePermissions)
+    const seeFin = canSeeFin(profile, rolePermissions)
     const dept = seeIT && seeFin ? 'both' : seeIT ? 'IT' : seeFin ? 'Finance' : null
 
     Promise.all([
@@ -41,7 +42,7 @@ export function useInitialData() {
       loadMouvementsEntrees(supabase),
       loadActifs(supabase),
       loadPrets(supabase),
-      isAdmin(profile) ? loadAllProfiles(supabase) : Promise.resolve(),
+      canManUsers(profile, rolePermissions) ? loadAllProfiles(supabase) : Promise.resolve(),
     ])
   }, [profile?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 }

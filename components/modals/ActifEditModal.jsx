@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { IconEdit, IconCheck } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useActifsStore } from '@/store/actifsStore'
@@ -94,12 +95,12 @@ export default function ActifEditModal({ actif }) {
   }
   return (
     <Modal
-      title={<>✏️ Modifier l&apos;actif — <code className="cell-mono">{actif.id}</code></>}
+      title={<><IconEdit size={16} /> Modifier l&apos;actif — <code className="cell-mono">{actif.id}</code></>}
       onClose={closeModal}
       footer={
         <>
           <Button variant="outline" onClick={closeModal}>Annuler</Button>
-          {canMan && <Button loading={loading} onClick={handleSubmit}>✓ Enregistrer</Button>}
+          {canMan && <Button loading={loading} icon={IconCheck} onClick={handleSubmit}>Enregistrer</Button>}
         </>
       }
     >
@@ -114,7 +115,7 @@ export default function ActifEditModal({ actif }) {
           className="form-input" value={serial} onChange={e => setSerial(e.target.value)}
           style={{ fontWeight: 700, fontFamily: 'var(--mono)' }}
         />
-        <div className="form-hint" style={{ color: '#b45309' }}>
+        <div className="form-hint" style={{ color: 'var(--amber)' }}>
           Modification sensible : met à jour aussi les mouvements et prêts liés. Une confirmation sera demandée.
         </div>
       </div>
