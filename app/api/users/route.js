@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient, requireManUsers } from '@/lib/supabase/server'
 import { ROLES } from '@/lib/permissions'
+import { getAuthRedirectUrl } from '@/lib/site'
 
 const ROLES_DISPONIBLES = Object.values(ROLES)
 const DEPARTEMENTS = ['IT', 'Finance', 'both']
@@ -29,6 +30,11 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Département invalide' }, { status: 400 })
   }
 
+  const redirectTo = getAuthRedirectUrl()
+  if (!redirectTo) {
+    return NextResponse.json({ error: 'NEXT_PUBLIC_SITE_URL manquant' }, { status: 500 })
+  }
+
   const supabase = createAdminClient()
 
   const { data: existing } = await supabase
@@ -42,6 +48,7 @@ export async function POST(request) {
 
   const { data: invited, error: inviteErr } = await supabase.auth.admin.inviteUserByEmail(email, {
     data: { name },
+    redirectTo,
   })
   if (inviteErr) {
     const dejaEnregistre = /already registered|already exists|utilisateur existe|user already/i.test(inviteErr.message || '')

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient, requireManUsers } from '@/lib/supabase/server'
+import { getAuthRedirectUrl } from '@/lib/site'
 
 /**
  * Réinitialisation du mot de passe (admin).
@@ -7,8 +8,8 @@ import { createAdminClient, requireManUsers } from '@/lib/supabase/server'
  * Mirrors js/settings.js resetUserPassword() : envoie un e-mail de
  * réinitialisation à l'utilisateur (authentification sécurisée par lien de
  * récupération — jamais d'écriture directe d'un mot de passe provisoire).
- * `redirectTo` cible la page courante pour que le flux de récupération Supabase
- * ramène l'utilisateur dans l'application une fois le nouveau mot de passe saisi.
+ * `redirectTo` cible l'origine publique de l'application (NEXT_PUBLIC_SITE_URL)
+ * et jamais l'origine du navigateur admin.
  */
 export async function POST(request) {
   // Garde serveur : session authentifiée + rôle Admin (canManUsers) — évite
@@ -22,10 +23,13 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Email invalide' }, { status: 400 })
   }
 
+  const redirectTo = getAuthRedirectUrl()
+  if (!redirectTo) {
+    return NextResponse.json({ error: 'NEXT_PUBLIC_SITE_URL manquant' }, { status: 500 })
+  }
+
   const supabase = createAdminClient()
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: typeof body?.redirectTo === 'string' ? body.redirectTo : undefined,
-  })
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })

@@ -28,11 +28,15 @@ Variables d'environnement requises (`.env.local`) :
 
 ### Mot de passe oublié — checklist Supabase
 
-- [ ] `NEXT_PUBLIC_SITE_URL` défini à la même origine que l'application
-  (ex. `http://localhost:3000` en dev, `https://…` en prod).
+- [ ] `NEXT_PUBLIC_SITE_URL` défini à l'origine publique réelle de l'application
+  (`http://localhost:3000` en dev, origine publique en prod — jamais
+  `window.location.origin` ni l'origine privée d'une machine admin).
 - [ ] Supabase → Authentication → URL configuration : **Site URL** = même
-  origine, et **Redirect URLs** inclut `${NEXT_PUBLIC_SITE_URL}/auth/reset`
-  (ajouter explicitement `http://localhost:3000/auth/reset` pour le dev).
+  origine publique, et **Redirect URLs** inclut
+  `${NEXT_PUBLIC_SITE_URL}/auth/reset` (ajouter explicitement
+  `http://localhost:3000/auth/reset` pour le dev uniquement).
+- [ ] Redéployer après changement de `NEXT_PUBLIC_SITE_URL` : les liens
+  d'invitation et de reset sont construits depuis cette variable.
 - [ ] Template email « Reset password » activé.
 
 Le flux self-service utilise `resetPasswordForEmail` (redirect vers
@@ -40,6 +44,9 @@ Le flux self-service utilise `resetPasswordForEmail` (redirect vers
 `POST /api/users/reset-password` reste réservée aux admins (`requireManUsers`)
 et n'est pas utilisée par le login public. La création de compte passe par
 `POST /api/users` (invitation + profil), également réservée aux admins.
+Les trois flux (login public, reset admin, invitation admin) utilisent
+`getAuthRedirectUrl()` basé sur `NEXT_PUBLIC_SITE_URL` ; tout `redirectTo`
+envoyé par le client est ignoré.
 
 ## Structure
 

@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react'
 import { useUiStore } from '@/store/uiStore'
 import { getLandingPath } from '@/lib/permissions'
+import { getAuthRedirectUrl } from '@/lib/site'
 import Button from '@/components/ui/Button'
 
 export default function LoginForm() {
@@ -100,12 +101,14 @@ export default function LoginForm() {
       setAlert({ type: 'error', msg: 'Veuillez renseigner votre adresse email.' })
       return
     }
+    const redirectTo = getAuthRedirectUrl()
+    if (!redirectTo) {
+      setAlert({ type: 'error', msg: 'Configuration du site manquante (NEXT_PUBLIC_SITE_URL).' })
+      return
+    }
+
     setLoading(true)
     setAlert(null)
-
-    const redirectTo = typeof window !== 'undefined'
-      ? `${window.location.origin}/auth/reset`
-      : `${process.env.NEXT_PUBLIC_SITE_URL}/auth/reset`
 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })

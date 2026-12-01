@@ -164,7 +164,7 @@ export default function UtilisateursTable() {
           const res = await fetch('/api/users/reset-password', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: p.email, redirectTo: window.location.origin }),
+            body: JSON.stringify({ email: p.email }),
           })
           const data = await res.json()
           if (!res.ok || data?.error) return showToast('Erreur: ' + (data?.error || 'échec envoi'), 'error')
